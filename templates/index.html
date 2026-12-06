@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fruit Image Classifier</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+        }
+        .upload-area {
+            border: 2px dashed #ccc;
+            padding: 20px;
+            text-align: center;
+            margin: 20px 0;
+            border-radius: 4px;
+            transition: border-color 0.3s;
+        }
+        .upload-area:hover {
+            border-color: #4a90e2;
+        }
+        .upload-area.dragover {
+            border-color: #4a90e2;
+            background-color: #f0f8ff;
+        }
+        img {
+            max-width: 100%;
+            height: auto;
+            border-radius: 4px;
+            margin: 10px 0;
+        }
+        .result {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 4px;
+            margin: 10px 0;
+            display: none;
+        }
+        .result.show {
+            display: block;
+        }
+        .result-rank {
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+        .probability {
+            color: #555;
+            font-size: 0.9em;
+        }
+        .btn {
+            background-color: #4a90e2;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 1em;
+            transition: background-color 0.3s;
+        }
+        .btn:hover {
+            background-color: #357abd;
+        }
+        .btn:disabled {
+            background-color: #95a5a6;
+            cursor: not-allowed;
+        }
+        .loading {
+            text-align: center;
+            padding: 20px;
+        }
+        .loading::after {
+            content: '';
+            width: 40px;
+            height: 40px;
+            margin: 0 auto;
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #4a90e2;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            display: block;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🍎 Fruit Image Classifier</h1>
+        
+        <div class="upload-area" id="dropZone">
+            <p>Drag and drop an image here</p>
+            <p>or <strong>Browse</strong> to select a file</p>
+            <input type="file" id="fileInput" accept="image/*">
+        </div>
+        
+        <div class="loading" id="loading" style="display: none;">
+            <p>Classifying...</p>
+        </div>
+        
+        <div id="results" class="result" style="display: none;"></div>
+        
+        <script>
+            const dropZone = document.getElementById('dropZone');
+            const fileInput = document.getElementById('fileInput');
+            const resultsDiv = document.getElementById('results');
+            const loadingDiv = document.getElementById('loading');
+            
+            // Handle click on upload area
+            dropZone.addEventListener('click', () => fileInput.click());
+            
+            // Handle file selection
+            fileInput.addEventListener('change', handleFileSelect);
+            
+            // Handle drag and drop
+            dropZone.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                dropZone.classList.add('dragover');
+            });
+            
+            dropZone.addEventListener('dragleave', () => {
+                dropZone.classList.remove('dragover');
+            });
+            
+            dropZone.addEventListener('drop', (e) => {
+                e.preventDefault();
+                dropZone.classList.remove('dragover');
+                fileInput.files = e.dataTransfer.files;
+                handleFileSelect();
+            });
+            
+            function handleFileSelect(event) {
+                const file = event.target.files[0];
+                if (!file) return;
+                
+                const allowedTypes = ['image/jpeg', 'image/png', 'image/jpg'];
+                if (!allowedTypes.includes(file.type) && !file.name.match(/\.(jpg|jpeg|png)$/)) {
+                    alert('Please upload a valid image file (JPG, PNG).');
+                    return;
+                }
+                
+                const formData = new FormData();
+                formData.append('file', file);
+                
+                // Show loading state
+                loadingDiv.style.display = 'block';
+                resultsDiv.classList.remove('show');
+                dropZone.style.display = 'none';
+                
+                fetch('/predict', {
+                    method: 'POST',
+                    body: formData
+                })
+                .then(response => response.json())
+                .then(data => {
+                    loadingDiv.style.display = 'none';
+                    dropZone.style.display = 'block';
+                    
+                    if (data.error) {
+                        alert('Error: ' + data.error);
+                        return;
+                    }
+                    
+                    displayResults(data.results);
+                })
+                .catch(error => {
+                    loadingDiv.style.display = 'none';
+                    dropZone.style.display = 'block';
+                    alert('Error: ' + error.message);
+                });
+            }
+            
+            function displayResults(results) {
+                const resultsHtml = `
+                    <div class="result show">
+                        <h3>Prediction Results</h3>
+                        ${results.map(r => `
+                            <div class="result-rank">
+                                ${r.rank}. ${r.class}
+                            </div>
+                            <div class="probability">
+                                ${r.probability.toFixed(2)}%
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+                resultsDiv.innerHTML = resultsHtml;
+                resultsDiv.classList.add('show');
+            }
+        </script>
+    </div>
+</body>
+</html>
