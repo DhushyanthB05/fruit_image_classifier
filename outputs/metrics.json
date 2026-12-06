@@ -1,0 +1,52 @@
+{
+  "checkpoint": "fruit_cnn.pt",
+  "accuracy": 1.0,
+  "macro_f1": 1.0,
+  "loss": 0.006168380816828231,
+  "classes": [
+    "apple",
+    "banana",
+    "orange"
+  ],
+  "per_class": [
+    {
+      "class": "apple",
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "support": 164
+    },
+    {
+      "class": "banana",
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "support": 166
+    },
+    {
+      "class": "orange",
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "support": 160
+    }
+  ],
+  "confusion_matrix": [
+    [
+      164,
+      0,
+      0
+    ],
+    [
+      0,
+      166,
+      0
+    ],
+    [
+      0,
+      0,
+      160
+    ]
+  ],
+  "support": 490
+}
